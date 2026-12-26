@@ -1,0 +1,54 @@
+# Local demo only. The passwords and secrets below are examples.
+x-app: &app
+  image: webhook-delivery-service
+  environment:
+    DJANGO_SECRET_KEY: demo-only
+    WEBHOOK_SECRET: demo-only
+    WEBHOOK_BACKOFF_SECONDS: 2
+    WEBHOOK_ALLOW_PRIVATE_TARGETS: "true"
+    DB_HOST: db
+    DB_PASSWORD: demo-only
+
+services:
+  db:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_DB: webhooks
+      POSTGRES_USER: webhooks
+      POSTGRES_PASSWORD: demo-only
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "webhooks"]
+      interval: 2s
+      retries: 20
+
+  api:
+    <<: *app
+    build: .
+    command: sh -c "python manage.py migrate && exec gunicorn config.wsgi --bind 0.0.0.0:8000 --workers 2"
+    ports:
+      - "127.0.0.1:8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://localhost:8000/health')"]
+      interval: 2s
+      retries: 20
+
+  worker:
+    <<: *app
+    command: python manage.py run_worker
+    depends_on:
+      api:
+        condition: service_healthy
+
+  receiver:
+    <<: *app
+    command: python manage.py run_demo_receiver
+    init: true
+    networks:
+      default:
+        aliases: [receiver.test]
+    depends_on:
+      api:
+        condition: service_healthy
