@@ -5,6 +5,7 @@ x-app: &app
     DJANGO_SECRET_KEY: demo-only
     WEBHOOK_SECRET: demo-only
     WEBHOOK_BACKOFF_SECONDS: 2
+    CORS_ALLOWED_ORIGINS: http://localhost:5173
     WEBHOOK_ALLOW_PRIVATE_TARGETS: "true"
     DB_HOST: db
     DB_PASSWORD: demo-only

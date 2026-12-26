@@ -4,6 +4,8 @@ A small **Django** service that sends webhooks and retries when the receiver is 
 
 Many products notify other systems when something happens, such as "order shipped". Networks fail and servers go offline, so sending the request once is not enough. This service stores each webhook, retries it with longer waits, and keeps a history of every attempt.
 
+See it in action: **[webhook-delivery-dashboard](https://github.com/maykel131/webhook-delivery-dashboard)**, a React app that uses this API.
+
 > This is a portfolio project. It is not running in production.
 
 ## Run it
@@ -59,6 +61,7 @@ flowchart LR
 | Method | Path | Description |
 |---|---|---|
 | `POST` | `/api/deliveries` | Create a delivery |
+| `GET` | `/api/deliveries?status=failed` | List deliveries, newest first. The filter is optional |
 | `GET` | `/api/deliveries/{id}` | Show its status and attempts |
 
 A delivery is `pending`, `delivered`, or `failed` (after 5 attempts by default).

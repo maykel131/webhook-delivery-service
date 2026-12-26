@@ -64,3 +64,26 @@ def test_shows_the_attempt_history(api):
 
 def test_returns_404_for_unknown_delivery(api):
     assert api.get(f"/api/deliveries/{uuid.uuid4()}").status_code == 404
+
+
+def test_lists_deliveries_newest_first_and_filters_by_status(api):
+    old = Delivery.objects.create(**VALID, status="failed")
+    new = Delivery.objects.create(**VALID)
+
+    everything = api.get("/api/deliveries").data
+    failed = api.get("/api/deliveries?status=failed").data
+
+    assert everything["count"] == 2
+    assert [item["id"] for item in everything["results"]] == [str(new.id), str(old.id)]
+    assert [item["id"] for item in failed["results"]] == [str(old.id)]
+    assert api.get("/api/deliveries?status=wrong").status_code == 400
+
+
+def test_only_allowed_origins_can_read_from_the_browser(api, settings):
+    settings.CORS_ALLOWED_ORIGINS = ["http://localhost:5173"]
+
+    allowed = api.get("/api/deliveries", headers={"Origin": "http://localhost:5173"})
+    denied = api.get("/api/deliveries", headers={"Origin": "https://evil.example"})
+
+    assert allowed.headers["Access-Control-Allow-Origin"] == "http://localhost:5173"
+    assert "Access-Control-Allow-Origin" not in denied.headers
